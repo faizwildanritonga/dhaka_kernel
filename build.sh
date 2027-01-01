@@ -8,14 +8,18 @@ set -Eeuo pipefail
 # ==========================================
 
 # Configuration
+KERNELDIR=$PWD
+cd ..
+OUTFOLDER=$PWD
+cd $KERNELDIR
 DEFCONFIG="dhaka_defconfig"
-BUILD_CONFIG="build.config.gki.aarch64"
-OUT="out"
-CLANG_DIR="$PWD/clang"
+BUILD_CONFIG="config.gki.aarch64"
+OUT=$KERNELDIR/out
+CLANG_DIR="$OUTFOLDER/clang"
 CLANG_ARCHIVE="clang-r450784e.tar.gz"
 CLANG_URL="https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/android14-release/clang-r450784e.tar.gz"
 
-ABI_TOOL="/tmp/kernel-build-tools/abi/flatten_symbol_list"
+ABI_TOOL="$OUTFOLDER/kernel-build-tools/abi/flatten_symbol_list"
 
 # ==========================================
 # 1. Environment
@@ -52,6 +56,7 @@ mkdir -p "$CLANG_DIR"
 
 if [ ! -x "$CLANG_DIR/bin/clang" ]; then
     cd "$CLANG_DIR"
+    
 
     if [ ! -f "$CLANG_ARCHIVE" ]; then
         wget "$CLANG_URL" -O "$CLANG_ARCHIVE"
@@ -60,6 +65,8 @@ if [ ! -x "$CLANG_DIR/bin/clang" ]; then
     tar xf "$CLANG_ARCHIVE"
     cd ..
 fi
+
+
 
 export PATH="$CLANG_DIR/bin:$PATH"
 
@@ -70,9 +77,13 @@ clang --version | head -n 1
 # ==========================================
 # 4. Generate Manual ABI List
 # ==========================================
+cd $KERNELDIR
+if [ ! -d "$OUTFOLDER/kernel-build-tools" ]; then
+    git clone https://android.googlesource.com/kernel/build kernel-build-tools
+fi
 
 echo "[3/6] Generating ABI symbol list..."
-
+mkdir -p $OUT
 cp "$KMI_SYMBOL_LIST" "$OUT/abi_symbollist"
 
 for file in $ADDITIONAL_KMI_SYMBOL_LISTS; do
